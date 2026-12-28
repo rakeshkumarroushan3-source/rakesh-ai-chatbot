@@ -8,7 +8,16 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "GEMINI_API_KEY is not set." });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  // Agar pehla model busy (503 / 429) ho, to automatic next model try karega
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const models = [
+    ...new Set([
+      primaryModel,
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-helium"
+    ])
+  ];
 
   try {
     const { messages = [], system, temperature = 0.5 } = req.body || {};
@@ -21,35 +30,49 @@ export default async function handler(req, res) {
       parts: [{ text: String(m.content || "") }]
     }));
 
-    const apiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system || defaultSystem }] },
-          contents,
-          generationConfig: {
-            temperature: Math.min(Math.max(Number(temperature) || 0.5, 0), 1)
-          }
-        })
+    const payload = JSON.stringify({
+      system_instruction: { parts: [{ text: system || defaultSystem }] },
+      contents,
+      generationConfig: {
+        temperature: Math.min(Math.max(Number(temperature) || 0.5, 0), 1)
       }
-    );
+    });
 
-    const data = await apiResponse.json();
-    if (!apiResponse.ok) {
-      return res.status(apiResponse.status).json({
-        error: data?.error?.message || `Gemini API error (${apiResponse.status})`
-      });
+    let lastError = "Model temporarily busy. Please try again.";
+    let lastStatus = 503;
+
+    for (const model of models) {
+      const apiResponse = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload
+        }
+      );
+
+      const data = await apiResponse.json();
+
+      if (apiResponse.ok) {
+        const reply =
+          data?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || "")
+            .join("") || "No reply text returned.";
+        return res.status(200).json({ reply, model });
+      }
+
+      lastStatus = apiResponse.status;
+      lastError = data?.error?.message || `Gemini API error (${apiResponse.status})`;
+
+      // Sirf busy/rate-limit/not-found errors par next fallback model try karein
+      if (![404, 429, 500, 503].includes(apiResponse.status)) {
+        return res.status(apiResponse.status).json({ error: lastError });
+      }
     }
 
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ||
-      "No reply text returned.";
-
-    return res.status(200).json({ reply, model });
+    return res.status(lastStatus).json({ error: lastError });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Server error" });
   }
