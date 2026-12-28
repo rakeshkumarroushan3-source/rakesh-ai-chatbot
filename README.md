@@ -12,4 +12,4 @@
 4. Before clicking Deploy, open **Environment Variables**:
    - Key: `GEMINI_API_KEY`
    - Value: paste your `AIza...` key
-5. Click **Deploy** — you will get a live public link (`https://your-app.vercel.app`) anyone can use!
+5. Click **Deploy** — you will get a live public link (`https://your-app.vercel.app`) anyone can use!.
