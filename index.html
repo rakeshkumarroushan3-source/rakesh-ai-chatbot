@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rakesh AI — Powered by Gemini</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .msg-enter { animation: fadeSlide 0.2s ease-out; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #64748b;
+      animation: bounceDot 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .assistant-prose p { margin-bottom: 0.5rem; }
+    .assistant-prose p:last-child { margin-bottom: 0; }
+    .assistant-prose ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.35rem 0 0.5rem; }
+    .assistant-prose li { margin-bottom: 0.2rem; }
+    .assistant-prose code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .assistant-prose pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 0.75rem;
+      border-radius: 0.65rem;
+      overflow-x: auto;
+      margin: 0.5rem 0;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .assistant-prose pre code { background: transparent; color: inherit; padding: 0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen flex flex-col overflow-hidden antialiased">
+
+  <!-- HEADER -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-semibold text-xs shadow-sm shrink-0">
+        RK
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-semibold text-slate-900 truncate">Rakesh AI</h1>
+          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+            Live AI
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500 truncate hidden sm:block">Created by Rakesh Kumar Roushan</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="newChatBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+        New Chat
+      </button>
+    </div>
+  </header>
+
+  <!-- CHAT AREA -->
+  <main class="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-hidden">
+    <div id="chatScroll" class="flex-1 overflow-y-auto">
+      <div id="chatContainer" class="max-w-3xl mx-auto px-4 py-6 space-y-5"></div>
+    </div>
+
+    <!-- COMPOSER -->
+    <div class="bg-gradient-to-t from-slate-50 via-slate-50 to-slate-50/0 pt-2 pb-4 px-4 shrink-0">
+      <div class="max-w-3xl mx-auto">
+        <form id="chatForm" class="bg-white border border-slate-300 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/25 focus-within:border-indigo-500 transition-all flex items-end gap-2 p-2">
+          <textarea
+            id="userInput"
+            rows="1"
+            placeholder="Ask Rakesh AI anything (English or Hinglish)..."
+            class="flex-1 resize-none max-h-36 bg-transparent px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none leading-relaxed"
+          ></textarea>
+          <button
+            id="sendBtn"
+            type="submit"
+            class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-indigo-600 disabled:opacity-40 text-white flex items-center justify-center transition-colors shrink-0"
+            aria-label="Send message"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+        <p class="text-[11px] text-slate-400 text-center mt-2">
+          Rakesh AI can occasionally make mistakes. Verify important information.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-3.5 py-2 rounded-xl shadow-lg z-50"></div>
+
+  <script>
+    const SYSTEM_PROMPT =
+      "You are Rakesh AI, a friendly, smart, and concise assistant created by Rakesh Kumar Roushan. " +
+      "Reply naturally in the user's language (English or Hinglish). " +
+      "Use clean bullet points when helpful, and admit when you aren't sure instead of guessing.";
+
+    let conversationHistory = [];
+    let isGenerating = false;
+
+    const chatScroll = document.getElementById("chatScroll");
+    const chatContainer = document.getElementById("chatContainer");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkdown(raw) {
+      let text = escapeHtml(raw || "");
+      text = text.replace(/```(?:\w+)?\n([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
+      text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+      const lines = text.split("\n");
+      let html = "";
+      let inList = false;
+      for (const line of lines) {
+        const bullet = line.match(/^\s*[-*]\s+(.+)/);
+        if (bullet) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${bullet[1]}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          if (!line.trim()) continue;
+          if (line.startsWith("<pre>") || line.includes("</pre>")) {
+            html += line;
+          } else {
+            html += `<p>${line}</p>`;
+          }
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast("Copied!"),
+          () => fallbackCopy(text)
+        );
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("Copied!"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function renderWelcome() {
+      chatContainer.innerHTML = `
+        <div class="py-12 sm:py-20 text-center space-y-6 msg-enter">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
+            RK
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-2xl font-semibold text-slate-900">Hello! I'm Rakesh AI</h2>
+            <p class="text-sm text-slate-500 max-w-md mx-auto">
+              Ask me anything in English or Hinglish — coding, learning, ideas, writing, or quick answers.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto text-left pt-2">
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="AI kya hota hai? Simple Hinglish mein samjhao">
+              <div class="text-xs font-semibold text-slate-800">AI kya hota hai?</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Simple Hinglish explanation</div>
+            </button>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Write a short professional leave email for tomorrow">
+              <div class="text-xs font-semibold text-slate-800">Draft a quick email</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Leave request for tomorrow</div>
+            </button>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Explain BLDC motor vs induction motor in 4 bullets">
+              <div class="text-xs font-semibold text-slate-800">BLDC vs Induction motor</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Quick 4-point comparison</div>
+            </button>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Give me 3 creative YouTube Shorts ideas on tech tips">
+              <div class="text-xs font-semibold text-slate-800">YouTube Shorts ideas</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">3 quick tech content hooks</div>
+            </button>
+          </div>
+        </div>
+      `;
+      chatContainer.querySelectorAll(".starter-card").forEach((card) => {
+        card.addEventListener("click", () => handleSend(card.getAttribute("data-prompt") || ""));
+      });
+    }
+
+    function appendMessageBubble(role, content, index, isError = false) {
+      const wrap = document.createElement("div");
+      wrap.className = "msg-enter flex " + (role === "user" ? "justify-end" : "justify-start gap-2.5");
+      if (role === "user") {
+        wrap.innerHTML = `<div class="max-w-[82%] bg-slate-900 text-white px-4 py-2.5 rounded-2xl rounded-br-md text-sm leading-relaxed shadow-sm whitespace-pre-wrap">${escapeHtml(content)}</div>`;
+      } else {
+        const cls = isError ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-white border-slate-200/90 text-slate-800";
+        wrap.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">RK</div>
+          <div class="max-w-[85%] space-y-1">
+            <div class="px-4 py-3 rounded-2xl rounded-tl-md border shadow-sm text-sm leading-relaxed assistant-prose ${cls}" data-msg-idx="${index}">${renderMarkdown(content)}</div>
+            <div class="pl-1">
+              <button type="button" class="copy-btn text-[11px] text-slate-400 hover:text-slate-700" data-copy-idx="${index}">Copy</button>
+            </div>
+          </div>
+        `;
+      }
+      chatContainer.appendChild(wrap);
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+      return wrap;
+    }
+
+    function appendTyping() {
+      const el = document.createElement("div");
+      el.id = "typingIndicator";
+      el.className = "msg-enter flex justify-start gap-2.5";
+      el.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0">RK</div>
+        <div class="px-4 py-3.5 rounded-2xl rounded-tl-md bg-white border border-slate-200/90 shadow-sm flex items-center gap-1.5">
+          <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+        </div>
+      `;
+      chatContainer.appendChild(el);
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    function removeTyping() {
+      const el = document.getElementById("typingIndicator");
+      if (el) el.remove();
+    }
+
+    async function handleSend(rawText) {
+      const text = (rawText || "").trim();
+      if (!text || isGenerating) return;
+
+      if (conversationHistory.length === 0) chatContainer.innerHTML = "";
+      isGenerating = true;
+      sendBtn.disabled = true;
+      userInput.value = "";
+      userInput.style.height = "auto";
+
+      conversationHistory.push({ role: "user", content: text });
+      appendMessageBubble("user", text, conversationHistory.length - 1);
+      appendTyping();
+
+      let replyText = "";
+      let isError = false;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system: SYSTEM_PROMPT,
+            temperature: 0.5,
+            messages: conversationHistory
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        replyText = data.reply || "No reply returned.";
+      } catch (err) {
+        isError = true;
+        replyText = `**Error:** ${err.message}\n\nCheck that you deployed on Vercel with the \`GEMINI_API_KEY\` Environment Variable set.`;
+      }
+
+      removeTyping();
+      conversationHistory.push({ role: "assistant", content: replyText });
+      const idx = conversationHistory.length - 1;
+      const wrap = appendMessageBubble("assistant", replyText, idx, isError);
+      const copyBtn = wrap.querySelector(`[data-copy-idx="${idx}"]`);
+      if (copyBtn) copyBtn.addEventListener("click", () => copyText(replyText));
+
+      isGenerating = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleSend(userInput.value);
+    });
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend(userInput.value);
+      }
+    });
+    userInput.addEventListener("input", () => {
+      userInput.style.height = "auto";
+      userInput.style.height = Math.min(userInput.scrollHeight, 144) + "px";
+    });
+    newChatBtn.addEventListener("click", () => {
+      conversationHistory = [];
+      renderWelcome();
+    });
+
+    renderWelcome();
+  </script>
+</body>
+</html>
