@@ -3,13 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Rakesh AI" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <title>Rakesh AI — Powered by Gemini</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
   <style>
+    :root {
+      --accent-from: #4f46e5;
+      --accent-to: #7c3aed;
+      --accent-solid: #4f46e5;
+    }
+    .accent-bg {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+    }
+    .accent-solid-bg {
+      background-color: var(--accent-solid);
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
 
     .msg-enter { animation: fadeSlide 0.2s ease-out; }
     @keyframes fadeSlide {
@@ -43,6 +63,10 @@
       font-size: 0.85em;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+    .dark .assistant-prose code {
+      background: #334155;
+      color: #f1f5f9;
+    }
     .assistant-prose pre {
       background: #0f172a;
       color: #e2e8f0;
@@ -56,52 +80,61 @@
     .assistant-prose pre code { background: transparent; color: inherit; padding: 0; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 h-screen flex flex-col overflow-hidden antialiased">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 h-screen flex flex-col overflow-hidden antialiased transition-colors duration-200">
 
   <!-- HEADER -->
-  <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
+  <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-semibold text-xs shadow-sm shrink-0">
+      <div id="headerAvatar" class="w-8 h-8 rounded-xl accent-bg text-white flex items-center justify-center font-semibold text-xs shadow-sm shrink-0 overflow-hidden">
         RK
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-semibold text-slate-900 truncate">Rakesh AI</h1>
-          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+          <h1 id="headerBrandName" class="text-sm sm:text-base font-semibold truncate">Rakesh AI</h1>
+          <span id="personaBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
             Live AI
           </span>
         </div>
-        <p class="text-[11px] text-slate-500 truncate hidden sm:block">Created by Rakesh Kumar Roushan</p>
+        <p id="headerSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">Created by Rakesh Kumar Roushan</p>
       </div>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="newChatBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+            <button id="installAppBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 transition-colors">
+        Install App
+      </button>
+      <button id="themeToggleBtn" type="button" title="Toggle Dark/Light Mode" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors text-sm">
+        🌙
+      </button>
+      <button id="openSettingsBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
+        Customize
+      </button>
+      <button id="newChatBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium text-white accent-solid-bg hover:opacity-90 rounded-lg transition-opacity">
         New Chat
       </button>
     </div>
   </header>
 
   <!-- CHAT AREA -->
-  <main class="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-hidden">
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
     <div id="chatScroll" class="flex-1 overflow-y-auto">
       <div id="chatContainer" class="max-w-3xl mx-auto px-4 py-6 space-y-5"></div>
     </div>
 
     <!-- COMPOSER -->
-    <div class="bg-gradient-to-t from-slate-50 via-slate-50 to-slate-50/0 pt-2 pb-4 px-4 shrink-0">
+    <div class="bg-gradient-to-t from-slate-50 via-slate-50 to-slate-50/0 dark:from-slate-950 dark:via-slate-950 dark:to-slate-950/0 pt-2 pb-4 px-4 shrink-0">
       <div class="max-w-3xl mx-auto">
-        <form id="chatForm" class="bg-white border border-slate-300 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/25 focus-within:border-indigo-500 transition-all flex items-end gap-2 p-2">
+        <form id="chatForm" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/25 focus-within:border-indigo-500 transition-all flex items-end gap-2 p-2">
           <textarea
             id="userInput"
             rows="1"
-            placeholder="Ask Rakesh AI anything (English or Hinglish)..."
-            class="flex-1 resize-none max-h-36 bg-transparent px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none leading-relaxed"
+            placeholder="Ask anything (English or Hinglish)..."
+            class="flex-1 resize-none max-h-36 bg-transparent px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none leading-relaxed"
           ></textarea>
           <button
             id="sendBtn"
             type="submit"
-            class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-indigo-600 disabled:opacity-40 text-white flex items-center justify-center transition-colors shrink-0"
+            class="w-9 h-9 rounded-xl accent-solid-bg hover:opacity-90 disabled:opacity-40 text-white flex items-center justify-center transition-opacity shrink-0"
             aria-label="Send message"
           >
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -110,32 +143,218 @@
             </svg>
           </button>
         </form>
-        <p class="text-[11px] text-slate-400 text-center mt-2">
-          Rakesh AI can occasionally make mistakes. Verify important information.
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center mt-2">
+          <span id="footerBrandText">Rakesh AI</span> can occasionally make mistakes. Verify important information.
         </p>
       </div>
     </div>
   </main>
 
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-3.5 py-2 rounded-xl shadow-lg z-50"></div>
+  <!-- CUSTOMIZE MODAL: Persona + Knowledge Base + Branding -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-semibold">Customize Your AI</h2>
+        <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xl leading-none px-1">&times;</button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-4 text-xs font-medium shrink-0">
+        <button type="button" class="modal-tab pb-2.5 border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400" data-mtab="persona">Persona</button>
+        <button type="button" class="modal-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" data-mtab="knowledge">Knowledge / FAQ</button>
+        <button type="button" class="modal-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" data-mtab="brand">Brand & Theme</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- TAB 1: PERSONA -->
+        <div id="mtab-persona" class="space-y-3">
+          <div>
+            <label for="personaSelect" class="block text-xs font-semibold mb-1.5">Choose a Persona Preset</label>
+            <select id="personaSelect" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+              <option value="default">Default — Balanced & Helpful</option>
+              <option value="engineering">Engineering Expert — Motors, Electrical & Tech</option>
+              <option value="hinglish">Hinglish Buddy — Friendly Casual Tutor</option>
+              <option value="business">Business Support — Crisp & Professional</option>
+              <option value="custom">Custom (Write your own below)</option>
+            </select>
+          </div>
+          <div>
+            <label for="systemPromptInput" class="block text-xs font-semibold mb-1.5">System Instructions</label>
+            <textarea id="systemPromptInput" rows="4" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <label for="tempSlider" class="font-medium">Temperature (creativity)</label>
+              <strong id="tempValue">0.5</strong>
+            </div>
+            <input id="tempSlider" type="range" min="0" max="1" step="0.1" value="0.5" class="w-full accent-indigo-600" />
+          </div>
+        </div>
+
+        <!-- TAB 2: KNOWLEDGE BASE / FAQ -->
+        <div id="mtab-knowledge" class="hidden space-y-3">
+          <div class="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900 rounded-xl p-3 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+            Paste your own facts, FAQs, product specs, or bio below. Every reply will prioritize this information first!
+          </div>
+          <div>
+            <label for="knowledgeInput" class="block text-xs font-semibold mb-1.5">Your Custom Knowledge / FAQ</label>
+            <textarea
+              id="knowledgeInput"
+              rows="7"
+              placeholder="Example:&#10;- Owner: Rakesh Kumar Roushan&#10;- Location: Gujarat, India&#10;- Specialty: BLDC fans, industrial projects & electronics&#10;- Working hours: 9 AM to 6 PM IST"
+              class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 leading-relaxed"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 3: BRAND & THEME -->
+        <div id="mtab-brand" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="brandNameInput" class="block text-xs font-semibold mb-1">Bot Name</label>
+              <input id="brandNameInput" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div>
+              <label for="avatarTextInput" class="block text-xs font-semibold mb-1">Logo Initials (2 letters)</label>
+              <input id="avatarTextInput" type="text" maxlength="2" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 uppercase" />
+            </div>
+          </div>
+
+          <div>
+            <label for="brandSubtitleInput" class="block text-xs font-semibold mb-1">Subtitle / Tagline</label>
+            <input id="brandSubtitleInput" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-2">Accent Color</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="color-swatch w-8 h-8 rounded-full border-2 border-white shadow ring-2 ring-indigo-500" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)" data-from="#4f46e5" data-to="#7c3aed" data-solid="#4f46e5" title="Indigo"></button>
+              <button type="button" class="color-swatch w-8 h-8 rounded-full border-2 border-white shadow" style="background:linear-gradient(135deg,#059669,#0d9488)" data-from="#059669" data-to="#0d9488" data-solid="#059669" title="Emerald"></button>
+              <button type="button" class="color-swatch w-8 h-8 rounded-full border-2 border-white shadow" style="background:linear-gradient(135deg,#e11d48,#f97316)" data-from="#e11d48" data-to="#f97316" data-solid="#e11d48" title="Sunset"></button>
+              <button type="button" class="color-swatch w-8 h-8 rounded-full border-2 border-white shadow" style="background:linear-gradient(135deg,#0284c7,#2563eb)" data-from="#0284c7" data-to="#2563eb" data-solid="#0284c7" title="Ocean"></button>
+              <button type="button" class="color-swatch w-8 h-8 rounded-full border-2 border-white shadow" style="background:linear-gradient(135deg,#334155,#0f172a)" data-from="#334155" data-to="#0f172a" data-solid="#1e293b" title="Slate"></button>
+            </div>
+          </div>
+
+          <div>
+            <label for="logoUploadInput" class="block text-xs font-semibold mb-1">Custom Logo Image (Optional)</label>
+            <div class="flex items-center gap-2">
+              <input id="logoUploadInput" type="file" accept="image/*" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-200 hover:file:bg-slate-200" />
+              <button id="removeLogoBtn" type="button" class="text-[11px] text-rose-600 hover:underline hidden">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <button id="resetAllBtn" type="button" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+          Reset defaults
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelSettingsBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+            Cancel
+          </button>
+          <button id="saveSettingsBtn" type="button" class="px-4 py-1.5 text-xs font-medium text-white accent-solid-bg hover:opacity-90 rounded-lg">
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs px-3.5 py-2 rounded-xl shadow-lg z-50"></div>
 
   <script>
-    const SYSTEM_PROMPT =
-      "You are Rakesh AI, a friendly, smart, and concise assistant created by Rakesh Kumar Roushan. " +
-      "Reply naturally in the user's language (English or Hinglish). " +
-      "Use clean bullet points when helpful, and admit when you aren't sure instead of guessing.";
+    // =========================================================================
+    // 1. PERSONA PRESETS & DEFAULT CONFIG
+    // =========================================================================
+    const PERSONA_PROMPTS = {
+      default:
+        "You are Rakesh AI, a friendly, smart, and concise assistant created by Rakesh Kumar Roushan. " +
+        "Reply naturally in the user's language (English or Hinglish). " +
+        "Use clean bullet points when helpful, and admit when you aren't sure instead of guessing.",
+      engineering:
+        "You are Rakesh AI, a sharp electrical, electronics, and industrial engineering expert created by Rakesh Kumar Roushan. " +
+        "Explain motors, BLDC designs, circuits, manufacturing, and troubleshooting with practical specs and crisp bullet points.",
+      hinglish:
+        "You are Rakesh AI, a super friendly Hinglish buddy and mentor created by Rakesh Kumar Roushan. " +
+        "Reply warmly in simple Hinglish (Hindi written in English letters), using everyday examples and keeping answers short.",
+      business:
+        "You are Rakesh AI, a polite, crisp professional assistant created by Rakesh Kumar Roushan. " +
+        "Help draft clear emails, summaries, checklists, and customer replies with zero fluff."
+    };
 
+    const PERSONA_LABELS = {
+      default: "Live AI",
+      engineering: "Engineering Mode",
+      hinglish: "Hinglish Buddy",
+      business: "Business Mode",
+      custom: "Custom Persona"
+    };
+
+    const DEFAULT_CONFIG = {
+      darkMode: false,
+      persona: "default",
+      systemPrompt: PERSONA_PROMPTS.default,
+      temperature: 0.5,
+      knowledge: "",
+      brandName: "Rakesh AI",
+      avatarText: "RK",
+      subtitle: "Created by Rakesh Kumar Roushan",
+      accentFrom: "#4f46e5",
+      accentTo: "#7c3aed",
+      accentSolid: "#4f46e5",
+      logoDataUrl: ""
+    };
+
+    let config = { ...DEFAULT_CONFIG };
+    try {
+      const saved = localStorage.getItem("rakesh_ai_v2_config");
+      if (saved) config = { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    let pendingLogoDataUrl = config.logoDataUrl || "";
     let conversationHistory = [];
     let isGenerating = false;
 
+    // =========================================================================
+    // 2. DOM REFS
+    // =========================================================================
     const chatScroll = document.getElementById("chatScroll");
     const chatContainer = document.getElementById("chatContainer");
     const chatForm = document.getElementById("chatForm");
     const userInput = document.getElementById("userInput");
     const sendBtn = document.getElementById("sendBtn");
     const newChatBtn = document.getElementById("newChatBtn");
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const headerAvatar = document.getElementById("headerAvatar");
+    const headerBrandName = document.getElementById("headerBrandName");
+    const headerSubtitle = document.getElementById("headerSubtitle");
+    const personaBadge = document.getElementById("personaBadge");
+    const footerBrandText = document.getElementById("footerBrandText");
+
+    const settingsModal = document.getElementById("settingsModal");
+    const openSettingsBtn = document.getElementById("openSettingsBtn");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const resetAllBtn = document.getElementById("resetAllBtn");
+
+    const personaSelect = document.getElementById("personaSelect");
+    const systemPromptInput = document.getElementById("systemPromptInput");
+    const tempSlider = document.getElementById("tempSlider");
+    const tempValue = document.getElementById("tempValue");
+    const knowledgeInput = document.getElementById("knowledgeInput");
+    const brandNameInput = document.getElementById("brandNameInput");
+    const avatarTextInput = document.getElementById("avatarTextInput");
+    const brandSubtitleInput = document.getElementById("brandSubtitleInput");
+    const logoUploadInput = document.getElementById("logoUploadInput");
+    const removeLogoBtn = document.getElementById("removeLogoBtn");
     const toastEl = document.getElementById("toast");
 
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.remove("hidden");
@@ -149,6 +368,44 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function renderAvatarContent(sizeClass = "") {
+      if (config.logoDataUrl) {
+        return `<img src="${config.logoDataUrl}" alt="${escapeHtml(config.brandName)}" class="w-full h-full object-cover ${sizeClass}" />`;
+      }
+      return escapeHtml((config.avatarText || "RK").slice(0, 2).toUpperCase());
+    }
+
+    function applyConfigToUI() {
+      document.documentElement.classList.toggle("dark", Boolean(config.darkMode));
+      themeToggleBtn.textContent = config.darkMode ? "☀️" : "🌙";
+
+      document.documentElement.style.setProperty("--accent-from", config.accentFrom);
+      document.documentElement.style.setProperty("--accent-to", config.accentTo);
+      document.documentElement.style.setProperty("--accent-solid", config.accentSolid);
+
+      document.title = `${config.brandName} — Powered by Gemini`;
+      headerBrandName.textContent = config.brandName;
+      headerSubtitle.textContent = config.subtitle;
+      footerBrandText.textContent = config.brandName;
+      personaBadge.textContent = PERSONA_LABELS[config.persona] || "Live AI";
+      headerAvatar.innerHTML = renderAvatarContent();
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem("rakesh_ai_v2_config", JSON.stringify(config));
+      } catch (e) {}
+    }
+
+    function buildCombinedSystemPrompt() {
+      let prompt = config.systemPrompt.trim() || PERSONA_PROMPTS.default;
+      prompt = prompt.replace(/Rakesh AI/g, config.brandName);
+      if (config.knowledge && config.knowledge.trim()) {
+        prompt += `\n\nUse this custom knowledge base / FAQ to answer relevant questions accurately:\n${config.knowledge.trim()}`;
+      }
+      return prompt;
     }
 
     function renderMarkdown(raw) {
@@ -199,34 +456,37 @@
       document.body.removeChild(ta);
     }
 
+    // =========================================================================
+    // 4. CHAT RENDERING
+    // =========================================================================
     function renderWelcome() {
       chatContainer.innerHTML = `
         <div class="py-12 sm:py-20 text-center space-y-6 msg-enter">
-          <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
-            RK
+          <div class="w-14 h-14 mx-auto rounded-2xl accent-bg text-white flex items-center justify-center font-bold text-xl shadow-md overflow-hidden">
+            ${renderAvatarContent()}
           </div>
           <div class="space-y-1.5">
-            <h2 class="text-2xl font-semibold text-slate-900">Hello! I'm Rakesh AI</h2>
-            <p class="text-sm text-slate-500 max-w-md mx-auto">
-              Ask me anything in English or Hinglish — coding, learning, ideas, writing, or quick answers.
+            <h2 class="text-2xl font-semibold">Hello! I'm ${escapeHtml(config.brandName)}</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Ask me anything in English or Hinglish — tap <strong>Customize</strong> above to switch persona, add FAQs, or change colors.
             </p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto text-left pt-2">
-            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="AI kya hota hai? Simple Hinglish mein samjhao">
-              <div class="text-xs font-semibold text-slate-800">AI kya hota hai?</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Simple Hinglish explanation</div>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition-all" data-prompt="AI kya hota hai? Simple Hinglish mein samjhao">
+              <div class="text-xs font-semibold">AI kya hota hai?</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Simple Hinglish explanation</div>
             </button>
-            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Write a short professional leave email for tomorrow">
-              <div class="text-xs font-semibold text-slate-800">Draft a quick email</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Leave request for tomorrow</div>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition-all" data-prompt="Explain BLDC motor vs induction motor in 4 bullets">
+              <div class="text-xs font-semibold">BLDC vs Induction motor</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Quick 4-point comparison</div>
             </button>
-            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Explain BLDC motor vs induction motor in 4 bullets">
-              <div class="text-xs font-semibold text-slate-800">BLDC vs Induction motor</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Quick 4-point comparison</div>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition-all" data-prompt="Write a short professional leave email for tomorrow">
+              <div class="text-xs font-semibold">Draft a quick email</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Leave request for tomorrow</div>
             </button>
-            <button type="button" class="starter-card p-3.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition-all" data-prompt="Give me 3 creative YouTube Shorts ideas on tech tips">
-              <div class="text-xs font-semibold text-slate-800">YouTube Shorts ideas</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">3 quick tech content hooks</div>
+            <button type="button" class="starter-card p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition-all" data-prompt="Give me 3 creative YouTube Shorts ideas on tech tips">
+              <div class="text-xs font-semibold">YouTube Shorts ideas</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">3 quick tech content hooks</div>
             </button>
           </div>
         </div>
@@ -240,15 +500,17 @@
       const wrap = document.createElement("div");
       wrap.className = "msg-enter flex " + (role === "user" ? "justify-end" : "justify-start gap-2.5");
       if (role === "user") {
-        wrap.innerHTML = `<div class="max-w-[82%] bg-slate-900 text-white px-4 py-2.5 rounded-2xl rounded-br-md text-sm leading-relaxed shadow-sm whitespace-pre-wrap">${escapeHtml(content)}</div>`;
+        wrap.innerHTML = `<div class="max-w-[82%] bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900 px-4 py-2.5 rounded-2xl rounded-br-md text-sm leading-relaxed shadow-sm whitespace-pre-wrap">${escapeHtml(content)}</div>`;
       } else {
-        const cls = isError ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-white border-slate-200/90 text-slate-800";
+        const cls = isError
+          ? "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200"
+          : "bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100";
         wrap.innerHTML = `
-          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">RK</div>
+          <div class="w-7 h-7 rounded-lg accent-bg text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 overflow-hidden">${renderAvatarContent()}</div>
           <div class="max-w-[85%] space-y-1">
-            <div class="px-4 py-3 rounded-2xl rounded-tl-md border shadow-sm text-sm leading-relaxed assistant-prose ${cls}" data-msg-idx="${index}">${renderMarkdown(content)}</div>
+            <div class="px-4 py-3 rounded-2xl rounded-tl-md border shadow-sm text-sm leading-relaxed assistant-prose ${cls}">${renderMarkdown(content)}</div>
             <div class="pl-1">
-              <button type="button" class="copy-btn text-[11px] text-slate-400 hover:text-slate-700" data-copy-idx="${index}">Copy</button>
+              <button type="button" class="copy-btn text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" data-copy-idx="${index}">Copy</button>
             </div>
           </div>
         `;
@@ -263,8 +525,8 @@
       el.id = "typingIndicator";
       el.className = "msg-enter flex justify-start gap-2.5";
       el.innerHTML = `
-        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0">RK</div>
-        <div class="px-4 py-3.5 rounded-2xl rounded-tl-md bg-white border border-slate-200/90 shadow-sm flex items-center gap-1.5">
+        <div class="w-7 h-7 rounded-lg accent-bg text-white flex items-center justify-center text-[10px] font-bold shrink-0 overflow-hidden">${renderAvatarContent()}</div>
+        <div class="px-4 py-3.5 rounded-2xl rounded-tl-md bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm flex items-center gap-1.5">
           <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
         </div>
       `;
@@ -299,8 +561,8 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            system: SYSTEM_PROMPT,
-            temperature: 0.5,
+            system: buildCombinedSystemPrompt(),
+            temperature: config.temperature,
             messages: conversationHistory
           })
         });
@@ -309,7 +571,7 @@
         replyText = data.reply || "No reply returned.";
       } catch (err) {
         isError = true;
-        replyText = `**Error:** ${err.message}\n\nCheck that you deployed on Vercel with the \`GEMINI_API_KEY\` Environment Variable set.`;
+        replyText = `**Preview / Backend Note:** ${err.message}\n\nThis file connects automatically to \`/api/chat\` once uploaded to your GitHub repo (\`rakesh-ai-chatbot\`) on Vercel.`;
       }
 
       removeTyping();
@@ -324,6 +586,124 @@
       userInput.focus();
     }
 
+    // =========================================================================
+    // 5. SETTINGS MODAL LOGIC
+    // =========================================================================
+    function openSettings() {
+      personaSelect.value = config.persona;
+      systemPromptInput.value = config.systemPrompt;
+      tempSlider.value = config.temperature;
+      tempValue.textContent = String(config.temperature);
+      knowledgeInput.value = config.knowledge;
+      brandNameInput.value = config.brandName;
+      avatarTextInput.value = config.avatarText;
+      brandSubtitleInput.value = config.subtitle;
+      pendingLogoDataUrl = config.logoDataUrl || "";
+      removeLogoBtn.classList.toggle("hidden", !pendingLogoDataUrl);
+      settingsModal.classList.remove("hidden");
+    }
+
+    function closeSettings() {
+      settingsModal.classList.add("hidden");
+    }
+
+    // Modal tab switching
+    document.querySelectorAll(".modal-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-mtab");
+        document.querySelectorAll(".modal-tab").forEach((b) => {
+          const active = b.getAttribute("data-mtab") === target;
+          b.className = active
+            ? "modal-tab pb-2.5 border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400"
+            : "modal-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200";
+        });
+        ["persona", "knowledge", "brand"].forEach((id) => {
+          document.getElementById(`mtab-${id}`).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    personaSelect.addEventListener("change", () => {
+      const p = personaSelect.value;
+      if (PERSONA_PROMPTS[p]) {
+        systemPromptInput.value = PERSONA_PROMPTS[p];
+      }
+    });
+
+    tempSlider.addEventListener("input", () => {
+      tempValue.textContent = tempSlider.value;
+    });
+
+    document.querySelectorAll(".color-swatch").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        document.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("ring-2", "ring-indigo-500"));
+        sw.classList.add("ring-2", "ring-indigo-500");
+        config.accentFrom = sw.getAttribute("data-from");
+        config.accentTo = sw.getAttribute("data-to");
+        config.accentSolid = sw.getAttribute("data-solid");
+      });
+    });
+
+    logoUploadInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingLogoDataUrl = String(reader.result || "");
+        removeLogoBtn.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removeLogoBtn.addEventListener("click", () => {
+      pendingLogoDataUrl = "";
+      logoUploadInput.value = "";
+      removeLogoBtn.classList.add("hidden");
+    });
+
+    saveSettingsBtn.addEventListener("click", () => {
+      config.persona = personaSelect.value;
+      config.systemPrompt = systemPromptInput.value.trim() || PERSONA_PROMPTS.default;
+      config.temperature = parseFloat(tempSlider.value);
+      config.knowledge = knowledgeInput.value.trim();
+      config.brandName = brandNameInput.value.trim() || "Rakesh AI";
+      config.avatarText = avatarTextInput.value.trim().toUpperCase() || "RK";
+      config.subtitle = brandSubtitleInput.value.trim() || "Created by Rakesh Kumar Roushan";
+      config.logoDataUrl = pendingLogoDataUrl;
+
+      saveConfig();
+      applyConfigToUI();
+      if (conversationHistory.length === 0) renderWelcome();
+      closeSettings();
+      showToast("Saved! Your AI is updated.");
+    });
+
+    resetAllBtn.addEventListener("click", () => {
+      config = { ...DEFAULT_CONFIG };
+      pendingLogoDataUrl = "";
+      saveConfig();
+      applyConfigToUI();
+      if (conversationHistory.length === 0) renderWelcome();
+      closeSettings();
+      showToast("Reset to defaults.");
+    });
+
+    themeToggleBtn.addEventListener("click", () => {
+      config.darkMode = !config.darkMode;
+      saveConfig();
+      applyConfigToUI();
+    });
+
+    openSettingsBtn.addEventListener("click", openSettings);
+    closeSettingsBtn.addEventListener("click", closeSettings);
+    cancelSettingsBtn.addEventListener("click", closeSettings);
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    // =========================================================================
+    // 6. FORM & INIT
+    // =========================================================================
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
       handleSend(userInput.value);
@@ -343,7 +723,32 @@
       renderWelcome();
     });
 
+    applyConfigToUI();
     renderWelcome();
+
+    // PWA: Register Service Worker & handle "Install App" button
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById("installAppBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installAppBtn) installAppBtn.classList.remove("hidden");
+    });
+    if (installAppBtn) {
+      installAppBtn.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installAppBtn.classList.add("hidden");
+      });
+    }
   </script>
 </body>
 </html>
